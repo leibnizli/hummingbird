@@ -156,6 +156,28 @@ function getFilesizeInBytes(filename) {
   return stats.size;
 }
 
+async function compressJpeg(filePath) {
+  // Read into memory so Sharp doesn't hold the file open when we overwrite it on Windows.
+  const input = await fs.promises.readFile(filePath);
+  // Resize the oriented pixels in one pass: an intermediate JPEG loses EXIF.
+  const image = sharp(input).rotate();
+  const width = Number(maxWidth);
+  const height = Number(maxHeight);
+  // Keep the same width precedence as _sharp when both limits are set.
+  if (Number.isInteger(width) && width > 0) {
+    image.resize({width, withoutEnlargement: true});
+  } else if (Number.isInteger(height) && height > 0) {
+    image.resize({height, withoutEnlargement: true});
+  }
+  const buffer = await image.jpeg({
+    mozjpeg: true,
+    progressive,
+    quality: jpgValue || 80
+  }).toBuffer();
+  await fs.promises.writeFile(filePath, buffer);
+  return buffer;
+}
+
 function App(el, options) {
   this.el = typeof el === 'string' ? document.querySelector(el) : el;
   this.options = options;
@@ -512,20 +534,10 @@ App.prototype = {
           });
           break;
         case "image/jpeg":
-          self._sharp(filePath).finally(() => {
-            sharp(filePath).jpeg({
-              mozjpeg: true,
-              progressive,
-              quality: jpgValue || 80
-            })
-              .toBuffer(function (err, buffer) {
-                if (err) {
-                  runSkip(i, err)
-                }
-                fs.writeFile(filePath, buffer, function (e) {
-                  runSucceed(i, [{data: buffer}], "img");
-                });
-              });
+          compressJpeg(filePath).then(buffer => {
+            runSucceed(i, [{data: buffer}], "img");
+          }, err => {
+            runSkip(i, err);
           });
           break;
         case "image/png":
