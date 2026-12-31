@@ -79,6 +79,11 @@ function generateFavicon(sourcePath, destPath) {
   });
 }
 
+function openOrientedImage(filePath) {
+  // Apply EXIF orientation to the pixels before encoding strips the tag.
+  return sharp(filePath).rotate();
+}
+
 function Convert() {
   if (checkedData.length === 0) return;
   if (files.length === 0) return;
@@ -121,7 +126,7 @@ function Convert() {
       } else {
         switch (checkEle) {
           case "jpeg":
-            sharp(ele.path)
+            openOrientedImage(ele.path)
               .jpeg({
                 quality: 100,
                 chromaSubsampling: '4:4:4'
@@ -131,28 +136,28 @@ function Convert() {
               });
             break;
           case "png":
-            sharp(ele.path)
+            openOrientedImage(ele.path)
               .png()
               .toBuffer(function (err, buffer) {
                 writeFile(targetPath, buffer);
               });
             break;
           case "webp":
-            sharp(ele.path)
+            openOrientedImage(ele.path)
               .webp({lossless: true})
               .toBuffer(function (err, buffer) {
                 writeFile(targetPath, buffer);
               });
             break;
           case "gif":
-            sharp(ele.path)
+            openOrientedImage(ele.path)
               .gif()
               .toBuffer(function (err, buffer) {
                 writeFile(targetPath, buffer);
               });
             break;
           case "tiff":
-            sharp(ele.path)
+            openOrientedImage(ele.path)
               .tiff({
                 compression: 'lzw',
                 bitdepth: 1
@@ -162,7 +167,7 @@ function Convert() {
               });
             break;
           case "avif":
-            sharp(ele.path)
+            openOrientedImage(ele.path)
               .avif({effort: 2})
               .toBuffer(function (err, buffer) {
                 writeFile(targetPath, buffer);
