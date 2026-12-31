@@ -94,28 +94,15 @@ function setupShareDataListener(): void {
 async function checkWindowsVersion(): Promise<void> {
   try {
     const userAgentData = navigator.userAgentData;
-    if (!userAgentData) {
-      console.log('userAgentData is not supported');
-      return;
-    }
+    if (userAgentData?.platform !== 'Windows') return;
 
     const ua = await userAgentData.getHighEntropyValues(['platformVersion']);
-    if (userAgentData.platform === 'Windows') {
-      const majorPlatformVersion = parseInt((ua.platformVersion ?? '0').split('.')[0], 10);
-
-      if (majorPlatformVersion >= 13) {
-        console.log('Windows 11 or later');
-      } else if (majorPlatformVersion > 0) {
-        console.log('Windows 10');
-      } else {
-        console.log('Before Windows 10');
-        const uiApp = document.getElementById('ui-app');
-        if (uiApp) {
-          uiApp.style.border = 'solid 1px #7d95ad';
-        }
+    const majorPlatformVersion = parseInt((ua.platformVersion ?? '0').split('.')[0], 10);
+    if (!(majorPlatformVersion > 0)) {
+      const uiApp = document.getElementById('ui-app');
+      if (uiApp) {
+        uiApp.style.border = 'solid 1px #7d95ad';
       }
-    } else {
-      console.log('Not running on Windows');
     }
   } catch (error) {
     console.error('Error checking Windows version:', error);
@@ -126,14 +113,20 @@ async function checkWindowsVersion(): Promise<void> {
  * Initialize the application
  */
 async function initialize(): Promise<void> {
-  await initializeLogFile();
   preventDefaultDragAndDrop();
   document.addEventListener('click', handleButtonClick);
   setupShareDataListener();
-  await checkWindowsVersion();
 
-  // Initialize app
-  await import('./app.js');
+  // Both checks handle their own errors and can finish after the UI starts.
+  void initializeLogFile();
+  void checkWindowsVersion();
+
+  // Page load can finish before the renderer has registered its IPC listeners.
+  const App = require('./app.js');
+  const settings = await ipcRenderer.invoke('main-window:init');
+  window.shareCount = settings.count;
+  window.shareSize = settings.size;
+  App.start(settings);
 }
 
 // Start the application

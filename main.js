@@ -138,17 +138,24 @@ app.on('ready', function () {
     // 取消引用 window 对象，如果你的应用支持多窗口的话，通常会把多个 window 对象存放在一个数组里面，但这次不是。
     mainWindow = null;
   });
-  mainWindow.webContents.on('did-finish-load', function () {
-    mainWindow.webContents.send('appPath', app.getAppPath());
-    mainWindow.webContents.send('quality', configuration.get('jpg'), configuration.get('webp'));
-    mainWindow.webContents.send('png', configuration.get('png'));
-    mainWindow.webContents.send('progressive', configuration.get('progressive'));
-    mainWindow.webContents.send('share-data', configuration.get('count'), configuration.get('size'));
-    mainWindow.webContents.send('backup', configuration.get('backup'));
-  });
   mainWindow.once('ready-to-show', () => {
     autoUpdater.checkForUpdatesAndNotify();
   });
+});
+ipcMain.handle('main-window:init', (event) => {
+  if (event.sender !== mainWindow?.webContents) {
+    throw new Error('Only the main window can request startup data');
+  }
+  return {
+    appPath: app.getAppPath(),
+    jpg: configuration.get('jpg'),
+    webp: configuration.get('webp'),
+    png: configuration.get('png'),
+    progressive: configuration.get('progressive'),
+    backup: configuration.get('backup'),
+    count: configuration.get('count'),
+    size: configuration.get('size')
+  };
 });
 ipcMain.on('close-main-window', function () {
   app.quit();

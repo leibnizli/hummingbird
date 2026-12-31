@@ -90,21 +90,6 @@ try {
   console.error('Error checking FFmpeg/FFprobe paths:', err);
 }
 
-let appPath = "";
-const lang = navigator.language
-ipcRenderer.on('appPath', (event, p) => {
-  appPath = p
-  console.log(`App path: ${appPath}`)
-  /* i18n config */
-  i18n.configure({
-    updateFiles: false,
-    locales: ['en-US', 'zh-CN'],
-    directory: path.join(appPath, 'locales'),
-    defaultLocale: /zh/.test(lang) ? 'zh-CN' : 'en-US'
-  });
-  new App("#ui-app");
-});
-console.log(__dirname + '/locales')
 const Pie = require("./components/pie");
 let jpgValue, webpValue, backup,progressive,png, maxWidth = configuration.get('maxWidth') || 0,
   maxHeight = configuration.get('maxHeight') || 0;
@@ -196,6 +181,21 @@ function App(el, options) {
   }
   this._init();
 }
+
+App.start = function (settings) {
+  jpgValue = settings.jpg;
+  webpValue = settings.webp;
+  png = settings.png;
+  progressive = settings.progressive;
+  backup = settings.backup;
+  i18n.configure({
+    updateFiles: false,
+    locales: ['en-US', 'zh-CN'],
+    directory: path.join(settings.appPath, 'locales'),
+    defaultLocale: /zh/.test(navigator.language) ? 'zh-CN' : 'en-US'
+  });
+  return new App('#ui-app');
+};
 
 App.prototype = {
   _init: function () {
