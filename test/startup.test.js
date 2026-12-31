@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { buildSync } = require('esbuild');
 
-test('main UI starts while log and Windows version checks are pending', async () => {
+test('main UI starts while the Windows version check is pending', async () => {
   const root = path.resolve(__dirname, '..');
   const { outputFiles } = buildSync({
     absWorkingDir: root, entryPoints: ['src/index.ts'], bundle: true,
@@ -27,7 +27,7 @@ test('main UI starts while log and Windows version checks are pending', async ()
   const pending = new Promise(() => {});
   const userAgentData = { platform: 'Windows', getHighEntropyValues: () => pending };
   const modules = {
-    path, electron: { ipcRenderer }, 'fs/promises': { access: () => pending },
+    path, electron: { ipcRenderer },
     fs: { existsSync: () => true },
     nconf: { file: () => ({ load() {}, get() {} }) },
     i18n: { configure() {}, __: key => key },
@@ -44,7 +44,7 @@ test('main UI starts while log and Windows version checks are pending', async ()
     require: id => modules[id] || {}
   });
 
-  // Neither background check resolves, and no page-load notification is sent.
+  // The Windows check never resolves, and no page-load notification is sent.
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(requests, ['main-window:init']);
   assert.match(area.innerHTML, /ui-area-icon/);

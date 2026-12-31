@@ -411,13 +411,6 @@ const submenu = [
   },
   {type: 'separator'},
   {
-    label: 'Compression Logs',
-    click: async () => {
-      const p = path.join(getUserHome(), 'hummingbird-log.txt');
-      shell.openPath(p);
-    }
-  },
-  {
     label: 'Application Logs',
     click: async () => {
       const logPath = log.transports.file.getFile().path;

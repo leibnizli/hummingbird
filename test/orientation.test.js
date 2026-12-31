@@ -85,7 +85,6 @@ function compress(file, settings) {
     const page = renderer('src/app.js', {
       fs, electron: { ipcRenderer }, i18n: { __: key => key },
       '../configuration': { get: key => settings[key] },
-      './util.js': { getUserHome: () => path.dirname(file) },
       './components/pie': class { set() {} },
       'ffmpeg-static': 'ffmpeg', 'ffprobe-static': { path: 'ffprobe' },
       'fluent-ffmpeg': { setFfmpegPath() {}, setFfprobePath() {} }

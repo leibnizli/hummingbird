@@ -1,5 +1,4 @@
 import i18n from 'i18n';
-import {getUserHome} from "./util.js";
 import configuration from "../configuration";
 const { webUtils } = require('electron')
 const ffmpegStatic = require('ffmpeg-static');
@@ -798,40 +797,11 @@ App.prototype = {
     this.status = "waiting";
     this._updateState();
     console.log(this.filesArray)
-    let log = "";
-    this.filesArray.forEach(function (file) {
+    for (const file of this.filesArray) {
       this.diff += file.size - file.optimized;
-      const fileDiff = file.size - file.optimized;
-      log += `${file.time} ${file.name} ${file.size}B - ${file.optimized}B = ${fileDiff}B ${this.skip ? "skip" : ""} \n`
-    }.bind(this));
+    }
     this._updateProgress(num);
     ipcRenderer.send('set-share', window.shareCount + 1, window.shareSize + this.diff);
-
-    const maxSizeInBytes = 1024 * 1024; // 1MB
-    const logPath = path.join(getUserHome(), 'hummingbird-log.txt');
-    fs.stat(logPath, (err, stats) => {
-      if (err) {
-        console.error("Error occurred while getting file stats:", err);
-        return;
-      }
-      if (stats.size > maxSizeInBytes) {
-        // File size exceeds 1MB, clear its content
-        fs.truncate(logPath, 0, (truncateErr) => {
-          if (truncateErr) {
-            console.error("Error occurred while truncating file:", truncateErr);
-            return;
-          }
-          console.log("File content cleared successfully.");
-        });
-      }
-      fs.appendFile(logPath, log, err => {
-        if (err) {
-          console.error(err);
-        } else {
-          // done!
-        }
-      });
-    });
   },
   _mkdirSync: function (path) {
     try {

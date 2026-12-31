@@ -1,41 +1,15 @@
 /**
  * Main entry file for the Hummingbird application
  */
-import path from 'path';
-import fs from 'fs/promises';
 import { shell, ipcRenderer } from 'electron';
-import { getUserHome } from './util.js';
 import './index.css';
 
 // Constants
-const LOG_FILE_NAME = 'hummingbird-log.txt';
-const INITIAL_LOG_CONTENT = '----log----\n';
 const GITHUB_ISSUES_URL = 'https://github.com/leibnizli/hummingbird/issues';
 
 // Initialize window state
 window.shareCount = 0;
 window.shareSize = 0;
-
-/**
- * Path to the application's log file
- */
-const logPath = path.join(getUserHome(), LOG_FILE_NAME)
-/**
- * Initialize log file if it doesn't exist
- */
-async function initializeLogFile(): Promise<void> {
-  try {
-    await fs.access(logPath);
-    console.log('Log file already exists.');
-  } catch {
-    try {
-      await fs.writeFile(logPath, INITIAL_LOG_CONTENT);
-      console.log('Log file created successfully.');
-    } catch (error) {
-      console.error('Error creating log file:', error);
-    }
-  }
-}
 
 /**
  * Prevent default drag and drop behavior
@@ -61,7 +35,6 @@ function handleButtonClick(event: MouseEvent): void {
     code: () => ipcRenderer.send('open-code-window'),
     video: () => ipcRenderer.send('open-video-window'),
     audio: () => ipcRenderer.send('open-audio-window'),
-    log: () => shell.openPath(logPath),
     issues: () => shell.openExternal(GITHUB_ISSUES_URL),
     share: () => {
       // Commented out for future implementation
@@ -117,8 +90,6 @@ async function initialize(): Promise<void> {
   document.addEventListener('click', handleButtonClick);
   setupShareDataListener();
 
-  // Both checks handle their own errors and can finish after the UI starts.
-  void initializeLogFile();
   void checkWindowsVersion();
 
   // Page load can finish before the renderer has registered its IPC listeners.
